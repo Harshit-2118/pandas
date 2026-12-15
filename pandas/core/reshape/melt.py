@@ -689,7 +689,7 @@ def wide_to_long(
     id_vars = df.columns.difference(value_vars_flattened)
     new = df[id_vars]
 
-    if len(i) == 1:
+    if len(i) == 1 and not new[i[0]].isna().any():
         return new.set_index(i).join(melted)
     else:
         return new.merge(melted.reset_index(), on=i).set_index([*i, j])
