@@ -1153,6 +1153,8 @@ class PeriodArray(dtl.DatelikeOps, libperiod.PeriodMixin):
         if isinstance(freq, BaseOffset) and hasattr(freq, "_period_dtype_code"):
             freq = PeriodDtype(freq)._freqstr
         freq = Period._maybe_convert_freq(freq)
+        if freq.n > 1 and freq == self.freq:
+            return self.copy()
 
         base1 = self._dtype._dtype_code
         base2 = freq._period_dtype_code

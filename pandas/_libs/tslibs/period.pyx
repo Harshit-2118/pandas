@@ -2464,6 +2464,8 @@ cdef class _Period(PeriodMixin):
         """
         freq = self._maybe_convert_freq(freq)
         how = validate_end_alias(how)
+        if freq.n > 1 and freq == self.freq:
+            return self
         base1 = self._dtype._dtype_code
         base2 = freq_to_dtype_code(freq)
 
