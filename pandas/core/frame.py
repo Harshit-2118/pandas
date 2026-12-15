@@ -6567,6 +6567,11 @@ class DataFrame(NDFrame, OpsMixin):
 
         if is_list_like(value):
             com.require_length_match(value, self.index)
+        # A scalar from an already imported Arrow module carries its own dtype.
+        pa = sys.modules.get("pyarrow")
+        if pa is not None and isinstance(value, pa.Scalar):
+            dtype = ArrowDtype(value.type)
+            return sanitize_array(value, self.index, dtype=dtype, copy=True), None
         return sanitize_array(value, self.index, copy=True, allow_2d=True), None
 
     @property
