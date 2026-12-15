@@ -4972,6 +4972,26 @@ class Index(IndexOpsMixin, PandasObject):
             how = flip.get(how, how)
 
         level = other.names.index(jl)
+        if how == "outer" and self.is_unique:
+            # Join actual row labels so keys absent from the MultiIndex
+            # receive a row with missing codes on the other levels.
+            labels, lidx, ridx = self.join(
+                other.get_level_values(level), how="outer", return_indexers=True
+            )
+            if ridx is not None and (ridx == -1).any():
+                levels = list(other.levels)
+                levels[level] = labels.dropna().unique()
+                codes = [
+                    levels[level].get_indexer(labels)
+                    if i == level
+                    else np.take(np.append(code, -1), ridx)
+                    for i, code in enumerate(other.codes)
+                ]
+                joined = MultiIndex(levels=levels, codes=codes, names=other.names)
+                if flip_order:
+                    return joined, ridx, lidx
+                return joined, lidx, ridx
+
         result = self._join_level(other, level, how=how)
 
         if flip_order:
