@@ -82,6 +82,7 @@ from pandas.tseries.frequencies import (
 from pandas.tseries.offsets import (
     Day,
     Hour,
+    QuarterBegin,
     Tick,
 )
 
@@ -3084,6 +3085,12 @@ def _get_timestamp_range_edges(
 
         if closed == "left":
             first = Timestamp(freq.rollback(first))
+            # Align multi-quarter bins with the requested fiscal start month
+            # when the stride divides a year into equal groups.
+            if isinstance(freq, QuarterBegin) and freq.n in (2, 4):
+                months = (first.month - freq.startingMonth) % (3 * freq.n)
+                if months:
+                    first = first - (months // 3) * freq.base
         else:
             first = Timestamp(first - freq)
 
