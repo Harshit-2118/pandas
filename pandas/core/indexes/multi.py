@@ -4370,6 +4370,17 @@ class MultiIndex(Index):
         if depth > self.nlevels:
             _raise_key_length_error(len(materialized), self.nlevels)
 
+        # An empty label selection makes the Cartesian selection empty,
+        # independently of which level contains it.
+        if any(
+            isinstance(key, (list, Index, np.ndarray))
+            and getattr(key, "ndim", 1) == 1
+            and len(key) == 0
+            and not com.is_bool_indexer(key)
+            for key in seq
+        ):
+            return np.array([], dtype=np.intp)
+
         # must be lexsorted to at least as many levels
         true_slices = [i for (i, s) in enumerate(com.is_true_slices(seq)) if s]
         if true_slices and true_slices[-1] >= self._lexsort_depth:
