@@ -689,7 +689,18 @@ def wide_to_long(
     id_vars = df.columns.difference(value_vars_flattened)
     new = df[id_vars]
 
-    if len(i) == 1 and not new[i[0]].isna().any():
-        return new.set_index(i).join(melted)
+    if len(i) == 1:
+        indexed = new.set_index(i)
+        if indexed.index.hasnans:
+            # A level join skips the -1 codes for missing identifiers.
+            # Align the remaining columns in the order produced by melt.
+            # MultiIndex represents None and NA with the same missing code.
+            indexed.index = indexed.index.where(indexed.index.notna(), np.nan)
+            if not indexed.index.is_unique:
+                raise ValueError("the id variables need to uniquely identify each row")
+            aligned = indexed.reindex(melted.index.get_level_values(0))
+            aligned.index = melted.index
+            return concat([aligned, melted], axis=1)
+        return indexed.join(melted)
     else:
         return new.merge(melted.reset_index(), on=i).set_index([*i, j])
