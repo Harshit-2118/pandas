@@ -48,7 +48,10 @@ from pandas._libs import (
 from pandas._libs.hashtable import duplicated
 from pandas._libs.lib import is_range_indexer
 from pandas._libs.tslibs import is_supported_dtype
-from pandas.compat import CHAINED_WARNING_DISABLED
+from pandas.compat import (
+    CHAINED_WARNING_DISABLED,
+    HAS_PYARROW,
+)
 from pandas.compat._constants import (
     REF_COUNT,
     REF_COUNT_METHOD,
@@ -6556,6 +6559,17 @@ class DataFrame(NDFrame, OpsMixin):
         -------
         tuple of numpy.ndarray or ExtensionArray and optional BlockValuesRefs
         """
+        if HAS_PYARROW:
+            import pyarrow as pa
+
+            if isinstance(value, pa.Scalar):
+                from pandas.core.arrays.arrow.array import ArrowExtensionArray
+
+                # Nested Arrow scalars are iterable but represent one cell.
+                if len(self.index) == 0:
+                    return ArrowExtensionArray(pa.nulls(0, type=value.type)), None
+                return ArrowExtensionArray(pa.repeat(value, len(self.index))), None
+
         self._ensure_valid_index(value)
 
         # Using a DataFrame would mean coercing values to one dtype
@@ -6567,11 +6581,6 @@ class DataFrame(NDFrame, OpsMixin):
 
         if is_list_like(value):
             com.require_length_match(value, self.index)
-        # A scalar from an already imported Arrow module carries its own dtype.
-        pa = sys.modules.get("pyarrow")
-        if pa is not None and isinstance(value, pa.Scalar):
-            dtype = ArrowDtype(value.type)
-            return sanitize_array(value, self.index, dtype=dtype, copy=True), None
         return sanitize_array(value, self.index, copy=True, allow_2d=True), None
 
     @property
