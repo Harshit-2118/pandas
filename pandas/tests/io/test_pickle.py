@@ -62,6 +62,11 @@ def compare_element(result, expected, typ):
 
     if typ.startswith("sp_"):
         tm.assert_equal(result, expected)
+    elif typ == "cat":
+        tm.assert_class_equal(result, expected)
+        tm.assert_almost_equal(
+            np.asarray(result), np.asarray(expected), check_dtype=False
+        )
     elif typ == "timestamp":
         if expected is pd.NaT:
             assert result is pd.NaT
@@ -266,6 +271,15 @@ def test_to_pickle_deprecated(temp_file):
         pd.to_pickle(ser, temp_file)
 
     result = pd.read_pickle(temp_file)
+    tm.assert_series_equal(result, ser)
+
+
+def test_read_pickle_positional_args_deprecated(temp_file):
+    ser = pd.Series([1, 2, 3])
+    ser.to_pickle(temp_file, compression="gzip")
+    msg = "all arguments of read_pickle except for the argument 'source'"
+    with tm.assert_produces_warning(Pandas4Warning, match=msg):
+        result = pd.read_pickle(temp_file, "gzip")
     tm.assert_series_equal(result, ser)
 
 
